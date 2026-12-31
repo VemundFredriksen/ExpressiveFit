@@ -71,7 +71,7 @@ public class ActivityTest
 
         // Assert
         activity.Pauses.Should().BeEmpty();
-        activity.TimeCharacterstics.ActiveDuration.Should().Be(activity.TimeCharacterstics.Duration);
+        activity.TimeCharacteristics.ActiveDuration.Should().Be(activity.TimeCharacteristics.Duration);
         activity.PaceCharacteristics!.ActiveAverage.Should().Be(activity.PaceCharacteristics.Average);
     }
 
@@ -83,8 +83,8 @@ public class ActivityTest
 
         // Assert
         activity.Ticks.Should().HaveCount(4);
-        activity.TimeCharacterstics.Duration.TotalSeconds.Should().Be(40);
-        activity.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().Be(20);
+        activity.TimeCharacteristics.Duration.TotalSeconds.Should().Be(40);
+        activity.TimeCharacteristics.ActiveDuration.TotalSeconds.Should().Be(20);
         activity.PaceCharacteristics!.Average.MetersPerSecond.Should().Be(3);
         activity.PaceCharacteristics.ActiveAverage.MetersPerSecond.Should().Be(6);
         activity.HeartRateCharacteristics!.TotalBeats.Should().Be(80);
@@ -98,7 +98,7 @@ public class ActivityTest
         var activity = CreateActivity(tickSeconds: [0, 10, 20, 30, 40], lapSeconds: [20, 40], pauses: CreatePause(15, 30));
 
         // Assert
-        activity.Laps.Select(l => l.TimeCharacterstics.ActiveDuration.TotalSeconds).Should().Equal(15, 10);
+        activity.Laps.Select(l => l.TimeCharacteristics.ActiveDuration.TotalSeconds).Should().Equal(15, 10);
     }
 
     private static Pause CreatePause(int start, int end) => new(Start.AddSeconds(start), Start.AddSeconds(end));

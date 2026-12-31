@@ -41,7 +41,7 @@ public class Fenix7XCyclingOutdoorsScenario
         var activity = ReadUtils.ReadFile(FilePath);
 
         // Assert
-        var timeCharacteristics = activity.TimeCharacterstics;
+        var timeCharacteristics = activity.TimeCharacteristics;
         using (new AssertionScope())
         {
             timeCharacteristics.Start.Should().BeCloseTo(new DateTimeOffset(2026, 7, 15, 17, 8, 45, TimeSpan.Zero), TimeSpan.FromSeconds(1));
@@ -123,12 +123,12 @@ public class Fenix7XCyclingOutdoorsScenario
             activity.Pauses.Select(p => p.Duration.TotalSeconds).Should().Equal(355, 370);
 
             // The watch reports a timer time of 7729 seconds and an average of 28.92 km/h
-            activity.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().BeApproximately(7729, 1);
+            activity.TimeCharacteristics.ActiveDuration.TotalSeconds.Should().BeApproximately(7729, 1);
             activity.PaceCharacteristics!.ActiveAverage.KilometersPerHour.Should().BeApproximately(28.92, 0.02);
 
             activity.Laps.Should().HaveCount(expectedSeconds.Length);
             foreach (var (lap, expected) in activity.Laps.Zip(expectedSeconds))
-                lap.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().BeApproximately(expected, 2);
+                lap.TimeCharacteristics.ActiveDuration.TotalSeconds.Should().BeApproximately(expected, 2);
         }
     }
 
@@ -151,7 +151,7 @@ public class Fenix7XCyclingOutdoorsScenario
                 var expectedMeters = i < 12 ? 5000 : 2095;
                 var lap = activity.Laps[i];
                 lap.CourseCharacteristics.TotalDistance.Meters.Should().BeApproximately(expectedMeters, 20, "of lap {0}", i + 1);
-                lap.TimeCharacterstics.Duration.TotalSeconds.Should().BeApproximately(expectedSeconds[i], 2, "of lap {0}", i + 1);
+                lap.TimeCharacteristics.Duration.TotalSeconds.Should().BeApproximately(expectedSeconds[i], 2, "of lap {0}", i + 1);
             }
         }
     }

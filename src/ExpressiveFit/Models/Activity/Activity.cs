@@ -9,7 +9,7 @@ public class Activity
     public List<Tick> Ticks { get; init; }
     public List<Lap> Laps { get; set; }
     public List<Pause> Pauses { get; init; }
-    public TimeCharacterstics TimeCharacterstics { get; init; }
+    public TimeCharacteristics TimeCharacteristics { get; init; }
     public CourseCharacteristics CourseCharacteristics { get; init; }
     public HeartRateCharacteristics? HeartRateCharacteristics { get; init; }
     public CadenceCharacteristics? CadenceCharacteristics { get; init; }
@@ -27,7 +27,7 @@ public class Activity
         Pauses = pauses ?? [];
         Ticks = [.. ticks.OrderBy(t => t.Timestamp)];
 
-        TimeCharacterstics = new TimeCharacterstics(ticks, pauses);
+        TimeCharacteristics = new TimeCharacteristics(ticks, pauses);
         CourseCharacteristics = new CourseCharacteristics(ticks);
 
         if (ticks.Exists(t => t.HeartRate != null))

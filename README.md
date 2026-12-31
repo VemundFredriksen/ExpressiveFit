@@ -45,8 +45,8 @@ Heart rate, cadence, power and pace characteristics are `null` when the file doe
 
 Get duration and average speed with or without pauses
 ```cs
-var elapsedTime = activity.TimeCharacterstics.Duration;
-var activeTime = activity.TimeCharacterstics.ActiveDuration;
+var elapsedTime = activity.TimeCharacteristics.Duration;
+var activeTime = activity.TimeCharacteristics.ActiveDuration;
 var averageSpeed = activity.PaceCharacteristics?.Average.KilometersPerHour;
 var activeAverageSpeed = activity.PaceCharacteristics?.ActiveAverage.KilometersPerHour;
 
