@@ -35,6 +35,37 @@ public class ReadUtilsTest
     }
 
     [Fact]
+    public void ReadFile_SportOnlyInSession_TypeIsReadFromSession()
+    {
+        // Arrange
+        var session = new SessionMesg();
+        session.SetSport(Sport.Running);
+        session.SetSubSport(SubSport.Trail);
+
+        // Act
+        var activity = WriteAndRead(session);
+
+        // Assert
+        activity.Type.Should().Be(new ActivityType(SportsType.Running, SubSportsType.Trail));
+    }
+
+    [Fact]
+    public void ReadFile_SportAndSession_SportMessageTakesPrecedence()
+    {
+        // Arrange
+        var session = new SessionMesg();
+        session.SetSport(Sport.Running);
+        var sport = new SportMesg();
+        sport.SetSport(Sport.Cycling);
+
+        // Act
+        var activity = WriteAndRead(session, sport);
+
+        // Assert
+        activity.Type.Type.Should().Be(SportsType.Cycling);
+    }
+
+    [Fact]
     public void ReadFile_DeviceWithoutProduct_DeviceIsIncluded()
     {
         // Arrange

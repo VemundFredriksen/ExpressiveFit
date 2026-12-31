@@ -32,7 +32,7 @@ public class Activity
             HeartRateCharacteristics = new HeartRateCharacteristics(ticks);
 
         if (ticks.Exists(t => t.Cadence != null))
-            CadenceCharacteristics = new CadenceCharacteristics(ticks);
+            CadenceCharacteristics = new CadenceCharacteristics(ticks, type.Type);
 
         if (ticks.Exists(t => t.Power != null))
             PowerCharacteristics = new PowerCharacteristics(ticks);
@@ -48,7 +48,7 @@ public class Activity
             if (lapTicks.Count == 0)
                 continue;
 
-            Laps.Add(new Lap(lapTicks));
+            Laps.Add(new Lap(lapTicks, type.Type));
             remainingTicks = remainingTicks.Where(t => t.Timestamp >= lap).ToList();
         }
     }

@@ -41,9 +41,31 @@ public class ActivityTest
             .Which.Ticks.Should().Equal(activity.Ticks);
     }
 
-    private static Activity CreateActivity(int[] tickSeconds, int[] lapSeconds)
+    [Theory]
+    [InlineData(SportsType.Running, 180)]
+    [InlineData(SportsType.Walking, 180)]
+    [InlineData(SportsType.Hiking, 180)]
+    [InlineData(SportsType.Cycling, 90)]
+    [InlineData(SportsType.Rowing, 90)]
+    [InlineData(SportsType.Generic, 90)]
+    public void Constructor_Cadence_IsOnlyDoubledForSportsOnFoot(SportsType sport, int expected)
     {
-        var type = new ActivityType(SportsType.Running, SubSportsType.Generic);
+        // Act
+        var activity = CreateActivity(tickSeconds: [0, 1, 2], lapSeconds: [2], sport);
+
+        // Assert
+        foreach (var cadence in new[] { activity.CadenceCharacteristics!, activity.Laps[0].CadenceCharacteristics! })
+        {
+            cadence.Max.Should().Be(expected);
+            cadence.Min.Should().Be(expected);
+            cadence.Average.Should().Be(expected);
+            cadence.Series.Should().OnlyContain(t => t.Value == expected);
+        }
+    }
+
+    private static Activity CreateActivity(int[] tickSeconds, int[] lapSeconds, SportsType sport = SportsType.Running)
+    {
+        var type = new ActivityType(sport, SubSportsType.Generic);
         var ticks = tickSeconds.Select(CreateTick).ToList();
         var laps = lapSeconds.Select(s => Start.AddSeconds(s)).ToList();
 
@@ -58,7 +80,7 @@ public class ActivityTest
         EnhancedSpeed: null,
         Altitude: null,
         HeartRate: null,
-        Cadence: null,
+        Cadence: 90,
         FractionalCadence: null,
         AccumulatedPower: null,
         Power: null,

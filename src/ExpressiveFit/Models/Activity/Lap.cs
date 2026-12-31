@@ -10,7 +10,7 @@ public class Lap
     public PowerCharacteristics? PowerCharacteristics { get; init; }
     public PaceCharacteristics? PaceCharacteristics { get; set; }
 
-    public Lap(List<Tick> ticks)
+    public Lap(List<Tick> ticks, SportsType sport)
     {
         if (ticks.Count == 0)
             throw new ArgumentException("Tick list cannot be empty.", nameof(ticks));
@@ -24,7 +24,7 @@ public class Lap
             HeartRateCharacteristics = new HeartRateCharacteristics(ticks);
 
         if (ticks.Exists(t => t.Cadence != null))
-            CadenceCharacteristics = new CadenceCharacteristics(ticks);
+            CadenceCharacteristics = new CadenceCharacteristics(ticks, sport);
 
         if (ticks.Exists(t => t.Power != null))
             PowerCharacteristics = new PowerCharacteristics(ticks);

@@ -36,7 +36,7 @@ public class FitReader : IFitReader
     private List<Tick> _ticks = [];
     private HashSet<FitDeviceInfo> _fitDeviceInfos = [];
     private List<DateTimeOffset> _laps = [];
-    private Models.Activities.ActivityType activityType = new(SportsType.Generic, SubSportsType.Generic);
+    private Models.Activities.ActivityType? activityType;
 
     public FitReader()
     {
@@ -60,7 +60,9 @@ public class FitReader : IFitReader
 
         var devices = _fitDeviceInfos.Select(f => Device.FromManufacturerType((ManufacturerType)f.Manufacturer, (ModelType?) f.Model ?? ModelType.Unknown)).ToList();
 
-        return new Activity(activityType, devices, _ticks, _laps);
+        var type = activityType ?? new(SportsType.Generic, SubSportsType.Generic);
+
+        return new Activity(type, devices, _ticks, _laps);
     }
 
     private void ClearDecoder()
@@ -70,7 +72,7 @@ public class FitReader : IFitReader
         _ticks = [];
         _fitDeviceInfos = [];
         _laps = [];
-        activityType = new(SportsType.Generic, SubSportsType.Generic);
+        activityType = null;
     }
 
     private void OnMesgEvent(object sender, MesgEventArgs e)
@@ -98,10 +100,21 @@ public class FitReader : IFitReader
         }
         else if(e.mesg.Name == "Sport")
         {
-            var sport = (byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? (byte)0);
-            var subSport = (byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? (byte)0);
-            activityType = new((SportsType)sport, (SubSportsType)subSport);
+            activityType = ReadActivityType(e.mesg);
         }
+        else if(e.mesg.Name == "Session")
+        {
+            // Not all files have a Sport message, but the session also holds the sport
+            activityType ??= ReadActivityType(e.mesg);
+        }
+    }
+
+    private static Models.Activities.ActivityType ReadActivityType(Mesg message)
+    {
+        var sport = (byte)(message.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? (byte)0);
+        var subSport = (byte)(message.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? (byte)0);
+
+        return new((SportsType)sport, (SubSportsType)subSport);
     }
 
     private static FitDeviceInfo? ReadDevice(Mesg message)
