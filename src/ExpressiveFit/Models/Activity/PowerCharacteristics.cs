@@ -25,7 +25,7 @@ public record PowerCharacteristics
     private static WorkValue CalculateTotalWattHours(List<Tick> ticks, List<Pause>? pauses)
     {
         // No work is done while paused
-        var duration = new TimeCharacterstics(ticks, pauses).ActiveDuration;
+        var duration = new TimeCharacteristics(ticks, pauses).ActiveDuration;
         var averageWatts = ticks.Average(t => t.Power) ?? 0;
         return new(averageWatts * duration.TotalHours);
     }

@@ -1,6 +1,6 @@
 ﻿namespace ExpressiveFit.Models.Activities;
 
-public record TimeCharacterstics
+public record TimeCharacteristics
 {
     public List<DateTimeOffset> Series { get; init; }
     public DateTimeOffset Start { get; init; }
@@ -9,7 +9,7 @@ public record TimeCharacterstics
     /// <summary>The duration without pauses.</summary>
     public TimeSpan ActiveDuration { get; init; }
 
-    public TimeCharacterstics(List<Tick> ticks, List<Pause>? pauses = null)
+    public TimeCharacteristics(List<Tick> ticks, List<Pause>? pauses = null)
     {
         Series = ticks.Select(t => t.Timestamp).ToList();
         Start = ticks.OrderBy(t => t.Timestamp).First().Timestamp;

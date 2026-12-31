@@ -16,7 +16,7 @@ public class Fenix7XRunningIndoorsScenario
         var activity = ReadUtils.ReadFile(filePath);
 
         // Assert
-        var timeCharacteristics = activity.TimeCharacterstics;
+        var timeCharacteristics = activity.TimeCharacteristics;
         using (new AssertionScope())
         {
             timeCharacteristics.Start.Should().BeCloseTo(new DateTimeOffset(2023, 12, 5, 14, 50, 0, TimeSpan.Zero), TimeSpan.FromMinutes(1));
@@ -46,7 +46,7 @@ public class Fenix7XRunningIndoorsScenario
     }
 
     [Fact]
-    public void ReadFile_Fenix7XIndoorsRunning_ValidateHeartRateCharacterstics()
+    public void ReadFile_Fenix7XIndoorsRunning_ValidateHeartRateCharacteristics()
     {
         // Arrange
         var filePath = "./Samples/fenix7x_running_indoor.fit";
@@ -66,7 +66,7 @@ public class Fenix7XRunningIndoorsScenario
     }
 
     [Fact]
-    public void ReadFile_Fenix7XIndoorsRunning_ValidatePowerCharacterstics()
+    public void ReadFile_Fenix7XIndoorsRunning_ValidatePowerCharacteristics()
     {
         // Arrange
         var filePath = "./Samples/fenix7x_running_indoor.fit";
@@ -100,7 +100,7 @@ public class Fenix7XRunningIndoorsScenario
     }
 
     [Fact]
-    public void ReadFile_Fenix7XIndoorsRunning_ValidateCadenceCharacterstics()
+    public void ReadFile_Fenix7XIndoorsRunning_ValidateCadenceCharacteristics()
     {
         // Arrange
         var filePath = "./Samples/fenix7x_running_indoor.fit";
@@ -119,7 +119,7 @@ public class Fenix7XRunningIndoorsScenario
     }
 
     [Fact]
-    public void ReadFile_Fenix7XIndoorsRunning_ValidateCourseCharacterstics()
+    public void ReadFile_Fenix7XIndoorsRunning_ValidateCourseCharacteristics()
     {
         // Arrange
         var filePath = "./Samples/fenix7x_running_indoor.fit";

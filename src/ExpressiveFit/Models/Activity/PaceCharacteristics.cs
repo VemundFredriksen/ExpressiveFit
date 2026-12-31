@@ -38,7 +38,7 @@ public record PaceCharacteristics
     private static PaceValue CalculateActiveAverage(List<Tick> ticks, List<Pause>? pauses)
     {
         var totalMeters = ticks.Max(t => t.Distance) - ticks.Min(t => t.Distance) ?? 0;
-        var activeSeconds = new TimeCharacterstics(ticks, pauses).ActiveDuration.TotalSeconds;
+        var activeSeconds = new TimeCharacteristics(ticks, pauses).ActiveDuration.TotalSeconds;
         return new PaceValue(activeSeconds > 0 ? totalMeters / activeSeconds : 0);
     }
 }

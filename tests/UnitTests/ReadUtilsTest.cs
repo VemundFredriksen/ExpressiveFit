@@ -151,7 +151,7 @@ public class ReadUtilsTest
         var activity = WriteAndRead(tickCount: 11, firstLap, secondLap);
 
         // Assert
-        activity.Laps.Select(l => l.TimeCharacterstics.Duration.TotalSeconds).Should().Equal(4, 6);
+        activity.Laps.Select(l => l.TimeCharacteristics.Duration.TotalSeconds).Should().Equal(4, 6);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class ReadUtilsTest
         var activity = WriteAndRead(tickCount: 11, firstLap, secondLap);
 
         // Assert
-        activity.Laps.Select(l => l.TimeCharacterstics.Duration.TotalSeconds).Should().Equal(4, 6);
+        activity.Laps.Select(l => l.TimeCharacteristics.Duration.TotalSeconds).Should().Equal(4, 6);
     }
 
     [Fact]
