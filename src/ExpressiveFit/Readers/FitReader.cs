@@ -36,7 +36,7 @@ public class FitReader : IFitReader
     private List<Tick> _ticks = [];
     private HashSet<FitDeviceInfo> _fitDeviceInfos = [];
     private List<DateTimeOffset> _laps = [];
-    private Models.Activities.ActivityType activityType;
+    private Models.Activities.ActivityType activityType = new(SportsType.Generic, SubSportsType.Generic);
 
     public FitReader()
     {
@@ -70,6 +70,7 @@ public class FitReader : IFitReader
         _ticks = [];
         _fitDeviceInfos = [];
         _laps = [];
+        activityType = new(SportsType.Generic, SubSportsType.Generic);
     }
 
     private void OnMesgEvent(object sender, MesgEventArgs e)
@@ -97,8 +98,8 @@ public class FitReader : IFitReader
         }
         else if(e.mesg.Name == "Sport")
         {
-            int sport = (int)(byte) (e.mesg.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? 0);
-            var subSport = (int)(byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? 0);
+            var sport = (byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? (byte)0);
+            var subSport = (byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? (byte)0);
             activityType = new((SportsType)sport, (SubSportsType)subSport);
         }
     }
@@ -111,7 +112,7 @@ public class FitReader : IFitReader
         }
 
         var manufacturer = (ushort) message.Fields.Single(f => f.Name == "Manufacturer").GetValue();
-        ushort? model = (ushort?) message.Fields.Single(f => f.Name == "Product")?.GetValue();
+        ushort? model = (ushort?) message.Fields.SingleOrDefault(f => f.Name == "Product")?.GetValue();
 
         return new FitDeviceInfo(manufacturer, model);
     }

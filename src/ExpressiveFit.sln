@@ -7,6 +7,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ExpressiveFit", "Expressive
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScenarioTests", "..\tests\ScenarioTests\ScenarioTests.csproj", "{6579E4F7-54B0-4568-9FA1-CA1590D95DE5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UnitTests", "..\tests\UnitTests\UnitTests.csproj", "{0B3F151E-14A5-4297-A009-009CC71BE54F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{6579E4F7-54B0-4568-9FA1-CA1590D95DE5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6579E4F7-54B0-4568-9FA1-CA1590D95DE5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6579E4F7-54B0-4568-9FA1-CA1590D95DE5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0B3F151E-14A5-4297-A009-009CC71BE54F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0B3F151E-14A5-4297-A009-009CC71BE54F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0B3F151E-14A5-4297-A009-009CC71BE54F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0B3F151E-14A5-4297-A009-009CC71BE54F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
