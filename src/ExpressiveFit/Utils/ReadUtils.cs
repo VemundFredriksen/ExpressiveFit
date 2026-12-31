@@ -12,7 +12,7 @@ public static class ReadUtils
     }
     public static async Task<List<Activity>> ReadFiles(List<string> filePaths)
     {
-        var files = filePaths.Select(f => new FileStream(f, FileMode.Open)).ToList();
+        var files = filePaths.Select(f => File.OpenRead(f)).ToList();
         return await ReadFiles(files);
     }
     public static async Task<List<Activity>> ReadFiles(List<FileStream> files)
@@ -29,7 +29,7 @@ public static class ReadUtils
 
     public static Activity ReadFile(string filePath)
     {
-        var stream = new FileStream(filePath, FileMode.Open);
+        var stream = File.OpenRead(filePath);
         return ReadFile(stream);
     }
 }

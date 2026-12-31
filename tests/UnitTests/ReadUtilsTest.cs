@@ -113,6 +113,31 @@ public class ReadUtilsTest
         }
     }
 
+    [Fact]
+    public async Task ReadFile_ReadOnlyFile_IsRead()
+    {
+        // Arrange
+        var filePath = Path.GetTempFileName();
+        try
+        {
+            WriteFile(filePath, 1);
+            System.IO.File.SetAttributes(filePath, FileAttributes.ReadOnly);
+
+            // Act
+            var activity = ReadUtils.ReadFile(filePath);
+            var activities = await ReadUtils.ReadFiles([filePath]);
+
+            // Assert
+            activity.Ticks.Should().ContainSingle();
+            activities.Should().ContainSingle();
+        }
+        finally
+        {
+            System.IO.File.SetAttributes(filePath, FileAttributes.Normal);
+            System.IO.File.Delete(filePath);
+        }
+    }
+
     private static Activity WriteAndRead(params Mesg[] messages)
     {
         var filePath = Path.GetTempFileName();
