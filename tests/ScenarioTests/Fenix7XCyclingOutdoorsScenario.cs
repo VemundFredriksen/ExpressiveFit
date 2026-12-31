@@ -101,6 +101,8 @@ public class Fenix7XCyclingOutdoorsScenario
             courseCharacteristics.TotalDistance.Kilometers.Should().BeApproximately(62.09, 0.01);
             courseCharacteristics.MinAltitude.Should().BeApproximately(5.2f, 0.1f);
             courseCharacteristics.MaxAltitude.Should().BeApproximately(68.8f, 0.1f);
+            courseCharacteristics.TotalClimb.Should().BeApproximately(451, 10);
+            courseCharacteristics.TotalFall.Should().BeApproximately(449, 10);
             courseCharacteristics.NetAltitudeChange.Should().BeApproximately(1.2f, 0.1f);
             courseCharacteristics.CoordinateSeries.Should().HaveCount(activity.Ticks.Count);
         }
