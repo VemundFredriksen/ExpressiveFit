@@ -95,8 +95,7 @@ public class FitReader : IFitReader
         }
         else if(e.mesg.Name == "Lap")
         {
-            var laptime = ToDateTimeOffset((uint)e.mesg.Fields.Single(f => f.Name == "Timestamp").GetValue());
-            _laps.Add(laptime);
+            _laps.Add(ReadLapEnd(e.mesg));
         }
         else if(e.mesg.Name == "Sport")
         {
@@ -107,6 +106,20 @@ public class FitReader : IFitReader
             // Not all files have a Sport message, but the session also holds the sport
             activityType ??= ReadActivityType(e.mesg);
         }
+    }
+
+    private static DateTimeOffset ReadLapEnd(Mesg message)
+    {
+        var timestamp = (uint)message.Fields.Single(f => f.Name == "Timestamp").GetValue();
+        var startTime = message.Fields.SingleOrDefault(f => f.Name == "StartTime")?.GetValue() as uint?;
+        var elapsedSeconds = message.Fields.SingleOrDefault(f => f.Name == "TotalElapsedTime")?.GetValue() as float?;
+
+        // Some files set the timestamp of every lap to the start of the activity instead of the end of the lap.
+        // The end is rounded to whole seconds, like the ticks, so that adjacent laps meet on the same tick.
+        if (timestamp <= startTime && elapsedSeconds is not null)
+            return ToDateTimeOffset(startTime.Value + (uint)Math.Round(elapsedSeconds.Value));
+
+        return ToDateTimeOffset(timestamp);
     }
 
     private static Models.Activities.ActivityType ReadActivityType(Mesg message)

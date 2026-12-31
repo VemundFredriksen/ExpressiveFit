@@ -10,6 +10,8 @@ namespace UnitTests;
 
 public class ReadUtilsTest
 {
+    private const uint FirstTick = 1_000_000_000;
+
     [Fact]
     public void ReadFile_SportWithoutSubSport_SubTypeIsGeneric()
     {
@@ -138,12 +140,51 @@ public class ReadUtilsTest
         }
     }
 
-    private static Activity WriteAndRead(params Mesg[] messages)
+    [Fact]
+    public void ReadFile_LapTimestampIsActivityStart_LapEndIsReadFromElapsedTime()
+    {
+        // Arrange
+        var firstLap = CreateLap(timestamp: 0, start: 0, elapsedSeconds: 4.2f);
+        var secondLap = CreateLap(timestamp: 0, start: 4, elapsedSeconds: 5.9f);
+
+        // Act
+        var activity = WriteAndRead(tickCount: 11, firstLap, secondLap);
+
+        // Assert
+        activity.Laps.Select(l => l.TimeCharacterstics.Duration.TotalSeconds).Should().Equal(4, 6);
+    }
+
+    [Fact]
+    public void ReadFile_LapTimestampIsLapEnd_LapEndIsReadFromTimestamp()
+    {
+        // Arrange
+        var firstLap = CreateLap(timestamp: 4, start: 0, elapsedSeconds: 3);
+        var secondLap = CreateLap(timestamp: 10, start: 4, elapsedSeconds: 5);
+
+        // Act
+        var activity = WriteAndRead(tickCount: 11, firstLap, secondLap);
+
+        // Assert
+        activity.Laps.Select(l => l.TimeCharacterstics.Duration.TotalSeconds).Should().Equal(4, 6);
+    }
+
+    private static LapMesg CreateLap(uint timestamp, uint start, float elapsedSeconds)
+    {
+        var lap = new LapMesg();
+        lap.SetTimestamp(new Dynastream.Fit.DateTime(FirstTick + timestamp));
+        lap.SetStartTime(new Dynastream.Fit.DateTime(FirstTick + start));
+        lap.SetTotalElapsedTime(elapsedSeconds);
+        return lap;
+    }
+
+    private static Activity WriteAndRead(params Mesg[] messages) => WriteAndRead(tickCount: 1, messages);
+
+    private static Activity WriteAndRead(int tickCount, params Mesg[] messages)
     {
         var filePath = Path.GetTempFileName();
         try
         {
-            WriteFile(filePath, 1, messages);
+            WriteFile(filePath, tickCount, messages);
             return ReadUtils.ReadFile(filePath);
         }
         finally
@@ -164,7 +205,7 @@ public class ReadUtilsTest
         for (var i = 0; i < tickCount; i++)
         {
             var record = new RecordMesg();
-            record.SetTimestamp(new Dynastream.Fit.DateTime((uint)(1_000_000_000 + i)));
+            record.SetTimestamp(new Dynastream.Fit.DateTime((uint)(FirstTick + i)));
             encoder.Write(record);
         }
 
