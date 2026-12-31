@@ -1,6 +1,9 @@
 ﻿namespace ExpressiveFit.Models.Activities;
 public record CourseCharacteristics
 {
+    // Smaller altitude changes are regarded as sensor noise. The value is chosen to match the ascent reported by a Fenix 7X.
+    private const float MinAltitudeChange = 1.5f;
+
     public List<TickTuple<float>> AltitudeSeries { get; init; }
     public List<TickTuple<Coordinates>> CoordinateSeries { get; init; }
     public DistanceValue TotalDistance { get; init; }
@@ -29,7 +32,7 @@ public record CourseCharacteristics
         TotalFall = altitudeChange.Item1;
         TotalClimb = altitudeChange.Item2;
 
-        NetAltitudeChange = TotalClimb - TotalFall;
+        NetAltitudeChange = AltitudeSeries.Count > 0 ? AltitudeSeries[^1].Value - AltitudeSeries[0].Value : 0;
     }
 
     private static Tuple<float, float> DetermineTotalFallAndClimb(List<Tick> ticks)
@@ -43,9 +46,12 @@ public record CourseCharacteristics
         var totalClimb = 0.0f;
         foreach (var altitude in relevantTicks.Where(t => t.Altitude is not null).Select(t => t.Altitude ?? 0).Skip(1))
         {
+            if (Math.Abs(altitude - previousAltitude) < MinAltitudeChange)
+                continue;
+
             if (altitude < previousAltitude)
                 totalFall += previousAltitude - altitude;
-            else if (altitude > previousAltitude)
+            else
                 totalClimb += altitude - previousAltitude;
 
             previousAltitude = altitude;

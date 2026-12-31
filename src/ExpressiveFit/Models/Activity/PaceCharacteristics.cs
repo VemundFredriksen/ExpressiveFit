@@ -7,9 +7,11 @@ public record PaceCharacteristics
     public PaceValue Fastest { get; init; }
     public PaceValue Slowest { get; init; }
     public PaceValue Average { get; init; }
+    /// <summary>The average without pauses.</summary>
+    public PaceValue ActiveAverage { get; init; }
     public PaceValue MovingAverage { get; set; }
 
-    public PaceCharacteristics(List<Tick> ticks)
+    public PaceCharacteristics(List<Tick> ticks, List<Pause>? pauses = null)
     {
         if (!ticks.Exists(t => t.EnhancedSpeed != null))
             throw new ArgumentException("The list of ticks is missing speed data!", nameof(ticks));
@@ -21,6 +23,7 @@ public record PaceCharacteristics
         Slowest = sortedBySpeed.First().Value!;
 
         Average = CalculateAverage(ticks);
+        ActiveAverage = CalculateActiveAverage(ticks, pauses);
         MovingAverage = new PaceValue(ticks.Where(t => t.EnhancedSpeed > 0).Average(t => t.EnhancedSpeed) ?? 0 );
     }
 
@@ -30,5 +33,12 @@ public record PaceCharacteristics
         var totalSeconds = (ticks.Max(t => t.Timestamp) - ticks.Min(t => t.Timestamp)).TotalSeconds;
         var metersPerSecond = totalMeters / totalSeconds;
         return new PaceValue(metersPerSecond ?? 0);
+    }
+
+    private static PaceValue CalculateActiveAverage(List<Tick> ticks, List<Pause>? pauses)
+    {
+        var totalMeters = ticks.Max(t => t.Distance) - ticks.Min(t => t.Distance) ?? 0;
+        var activeSeconds = new TimeCharacterstics(ticks, pauses).ActiveDuration.TotalSeconds;
+        return new PaceValue(activeSeconds > 0 ? totalMeters / activeSeconds : 0);
     }
 }

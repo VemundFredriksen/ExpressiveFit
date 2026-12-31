@@ -36,7 +36,8 @@ public class FitReader : IFitReader
     private List<Tick> _ticks = [];
     private HashSet<FitDeviceInfo> _fitDeviceInfos = [];
     private List<DateTimeOffset> _laps = [];
-    private Models.Activities.ActivityType activityType;
+    private List<TimerEvent> _timerEvents = [];
+    private Models.Activities.ActivityType? activityType;
 
     public FitReader()
     {
@@ -60,7 +61,9 @@ public class FitReader : IFitReader
 
         var devices = _fitDeviceInfos.Select(f => Device.FromManufacturerType((ManufacturerType)f.Manufacturer, (ModelType?) f.Model ?? ModelType.Unknown)).ToList();
 
-        return new Activity(activityType, devices, _ticks, _laps);
+        var type = activityType ?? new(SportsType.Generic, SubSportsType.Generic);
+
+        return new Activity(type, devices, _ticks, _laps, ReadPauses(_timerEvents));
     }
 
     private void ClearDecoder()
@@ -70,6 +73,8 @@ public class FitReader : IFitReader
         _ticks = [];
         _fitDeviceInfos = [];
         _laps = [];
+        _timerEvents = [];
+        activityType = null;
     }
 
     private void OnMesgEvent(object sender, MesgEventArgs e)
@@ -92,15 +97,87 @@ public class FitReader : IFitReader
         }
         else if(e.mesg.Name == "Lap")
         {
-            var laptime = ToDateTimeOffset((uint)e.mesg.Fields.Single(f => f.Name == "Timestamp").GetValue());
-            _laps.Add(laptime);
+            _laps.Add(ReadLapEnd(e.mesg));
+        }
+        else if(e.mesg.Name == "Event")
+        {
+            var timerEvent = ReadTimerEvent(e.mesg);
+            if (timerEvent is not null)
+                _timerEvents.Add(timerEvent);
         }
         else if(e.mesg.Name == "Sport")
         {
-            int sport = (int)(byte) (e.mesg.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? 0);
-            var subSport = (int)(byte)(e.mesg.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? 0);
-            activityType = new((SportsType)sport, (SubSportsType)subSport);
+            activityType = ReadActivityType(e.mesg);
         }
+        else if(e.mesg.Name == "Session")
+        {
+            // Not all files have a Sport message, but the session also holds the sport
+            activityType ??= ReadActivityType(e.mesg);
+        }
+    }
+
+    private static TimerEvent? ReadTimerEvent(Mesg message)
+    {
+        var timestamp = message.Fields.SingleOrDefault(f => f.Name == "Timestamp")?.GetValue() as uint?;
+        var eventKind = message.Fields.SingleOrDefault(f => f.Name == "Event")?.GetValue() as byte?;
+        var eventType = message.Fields.SingleOrDefault(f => f.Name == "EventType")?.GetValue() as byte?;
+
+        if (timestamp is null || eventKind != (byte)Event.Timer)
+            return null;
+
+        return (EventType?)eventType switch
+        {
+            EventType.Start => new TimerEvent(ToDateTimeOffset(timestamp.Value), IsStart: true),
+            EventType.Stop or EventType.StopAll or EventType.StopDisable or EventType.StopDisableAll
+                => new TimerEvent(ToDateTimeOffset(timestamp.Value), IsStart: false),
+            _ => null
+        };
+    }
+
+    private static List<Pause> ReadPauses(List<TimerEvent> timerEvents)
+    {
+        var pauses = new List<Pause>();
+        DateTimeOffset? stoppedAt = null;
+
+        // A stop that is never followed by a start is the end of the activity, not a pause
+        foreach (var timerEvent in timerEvents.OrderBy(t => t.Timestamp))
+        {
+            if (!timerEvent.IsStart)
+            {
+                stoppedAt ??= timerEvent.Timestamp;
+            }
+            else if (stoppedAt is not null)
+            {
+                if (timerEvent.Timestamp > stoppedAt)
+                    pauses.Add(new Pause(stoppedAt.Value, timerEvent.Timestamp));
+
+                stoppedAt = null;
+            }
+        }
+
+        return pauses;
+    }
+
+    private static DateTimeOffset ReadLapEnd(Mesg message)
+    {
+        var timestamp = (uint)message.Fields.Single(f => f.Name == "Timestamp").GetValue();
+        var startTime = message.Fields.SingleOrDefault(f => f.Name == "StartTime")?.GetValue() as uint?;
+        var elapsedSeconds = message.Fields.SingleOrDefault(f => f.Name == "TotalElapsedTime")?.GetValue() as float?;
+
+        // Some files set the timestamp of every lap to the start of the activity instead of the end of the lap.
+        // The end is rounded to whole seconds, like the ticks, so that adjacent laps meet on the same tick.
+        if (timestamp <= startTime && elapsedSeconds is not null)
+            return ToDateTimeOffset(startTime.Value + (uint)Math.Round(elapsedSeconds.Value));
+
+        return ToDateTimeOffset(timestamp);
+    }
+
+    private static Models.Activities.ActivityType ReadActivityType(Mesg message)
+    {
+        var sport = (byte)(message.Fields.SingleOrDefault(f => f.Name == "Sport")?.GetValue() ?? (byte)0);
+        var subSport = (byte)(message.Fields.SingleOrDefault(f => f.Name == "SubSport")?.GetValue() ?? (byte)0);
+
+        return new((SportsType)sport, (SubSportsType)subSport);
     }
 
     private static FitDeviceInfo? ReadDevice(Mesg message)
@@ -111,7 +188,7 @@ public class FitReader : IFitReader
         }
 
         var manufacturer = (ushort) message.Fields.Single(f => f.Name == "Manufacturer").GetValue();
-        ushort? model = (ushort?) message.Fields.Single(f => f.Name == "Product")?.GetValue();
+        ushort? model = (ushort?) message.Fields.SingleOrDefault(f => f.Name == "Product")?.GetValue();
 
         return new FitDeviceInfo(manufacturer, model);
     }
@@ -171,7 +248,7 @@ public class FitReader : IFitReader
                     fractionalCadence = GetNullableField<float>(field);
                     break;
                 case FIELD_ACCUMULATED_POWER:
-                    accumulatedPower = GetNullableField<int>(field);
+                    accumulatedPower = (int?)GetNullableField<uint>(field);
                     break;
                 case FIELD_POWER:
                     power = GetNullableField<int>(field) ?? GetNullableField<ushort>(field);
@@ -245,3 +322,5 @@ public class FitReader : IFitReader
 }
 
 internal record FitDeviceInfo(int Manufacturer, int? Model);
+
+internal record TimerEvent(DateTimeOffset Timestamp, bool IsStart);

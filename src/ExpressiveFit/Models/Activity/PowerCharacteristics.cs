@@ -9,7 +9,7 @@ public record PowerCharacteristics
     public PowerValue Average { get; init; }
     public WorkValue TotalPower { get; init; }
 
-    public PowerCharacteristics(List<Tick> ticks)
+    public PowerCharacteristics(List<Tick> ticks, List<Pause>? pauses = null)
     {
         if (!ticks.Exists(t => t.Power != null))
             throw new ArgumentException("The list of ticks is missing power data!", nameof(ticks));
@@ -19,12 +19,13 @@ public record PowerCharacteristics
         Max = new PowerValue(ticks.Max(t => t.Power)!.Value);
         Min = new PowerValue(ticks.Min(t => t.Power)!.Value);
         Average = new PowerValue(ticks.Average(t => t.Power)!.Value);
-        TotalPower = CalculateTotalWattHours(ticks);
+        TotalPower = CalculateTotalWattHours(ticks, pauses);
     }
 
-    private static WorkValue CalculateTotalWattHours(List<Tick> ticks)
+    private static WorkValue CalculateTotalWattHours(List<Tick> ticks, List<Pause>? pauses)
     {
-        var duration = ticks.Max(t => t.Timestamp) - ticks.Min(t => t.Timestamp);
+        // No work is done while paused
+        var duration = new TimeCharacterstics(ticks, pauses).ActiveDuration;
         var averageWatts = ticks.Average(t => t.Power) ?? 0;
         return new(averageWatts * duration.TotalHours);
     }
