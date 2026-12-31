@@ -86,6 +86,20 @@ public class Fenix7XRunningIndoorsScenario
     }
 
     [Fact]
+    public void ReadFile_Fenix7XIndoorsRunning_ValidateAccumulatedPower()
+    {
+        // Arrange
+        var filePath = "./Samples/fenix7x_running_indoor.fit";
+
+        // Act
+        var activity = ReadUtils.ReadFile(filePath);
+
+        // Assert
+        // Matches the total work (in joules) that the watch reports for the session
+        activity.Ticks[^1].AccumulatedPower.Should().Be(1187287);
+    }
+
+    [Fact]
     public void ReadFile_Fenix7XIndoorsRunning_ValidateCadenceCharacterstics()
     {
         // Arrange

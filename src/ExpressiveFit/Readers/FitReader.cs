@@ -172,7 +172,7 @@ public class FitReader : IFitReader
                     fractionalCadence = GetNullableField<float>(field);
                     break;
                 case FIELD_ACCUMULATED_POWER:
-                    accumulatedPower = GetNullableField<int>(field);
+                    accumulatedPower = (int?)GetNullableField<uint>(field);
                     break;
                 case FIELD_POWER:
                     power = GetNullableField<int>(field) ?? GetNullableField<ushort>(field);
