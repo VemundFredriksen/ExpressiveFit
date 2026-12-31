@@ -54,30 +54,64 @@ public class ReadUtilsTest
         });
     }
 
+    [Fact]
+    public async Task ReadFiles_MultipleFiles_ReturnsAllActivitiesInInputOrder()
+    {
+        // Arrange
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var tickCounts = Enumerable.Range(1, 50).Reverse().Select(i => i * 100).ToList();
+            var filePaths = new List<string>();
+            foreach (var tickCount in tickCounts)
+            {
+                var filePath = Path.Combine(directory.FullName, $"{tickCount}.fit");
+                WriteFile(filePath, tickCount);
+                filePaths.Add(filePath);
+            }
+
+            // Act
+            var activities = await ReadUtils.ReadFiles(filePaths);
+
+            // Assert
+            activities.Select(a => a.Ticks.Count).Should().Equal(tickCounts);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static Activity WriteAndRead(params Mesg[] messages)
     {
         var filePath = Path.GetTempFileName();
         try
         {
-            using (var stream = new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite))
-            {
-                var encoder = new Encode(ProtocolVersion.V20);
-                encoder.Open(stream);
-
-                foreach (var message in messages)
-                    encoder.Write(message);
-
-                var record = new RecordMesg();
-                record.SetTimestamp(new Dynastream.Fit.DateTime(1_000_000_000));
-                encoder.Write(record);
-                encoder.Close();
-            }
-
+            WriteFile(filePath, 1, messages);
             return ReadUtils.ReadFile(filePath);
         }
         finally
         {
             System.IO.File.Delete(filePath);
         }
+    }
+
+    private static void WriteFile(string filePath, int tickCount, params Mesg[] messages)
+    {
+        using var stream = new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite);
+        var encoder = new Encode(ProtocolVersion.V20);
+        encoder.Open(stream);
+
+        foreach (var message in messages)
+            encoder.Write(message);
+
+        for (var i = 0; i < tickCount; i++)
+        {
+            var record = new RecordMesg();
+            record.SetTimestamp(new Dynastream.Fit.DateTime((uint)(1_000_000_000 + i)));
+            encoder.Write(record);
+        }
+
+        encoder.Close();
     }
 }
