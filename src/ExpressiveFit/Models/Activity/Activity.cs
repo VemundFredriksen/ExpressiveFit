@@ -44,7 +44,11 @@ public class Activity
         var remainingTicks = Ticks;
         foreach (var lap in laps.OrderBy(l => l))
         {
-            Laps.Add(new Lap(remainingTicks.Where(t => t.Timestamp <= lap).ToList()));
+            var lapTicks = remainingTicks.Where(t => t.Timestamp <= lap).ToList();
+            if (lapTicks.Count == 0)
+                continue;
+
+            Laps.Add(new Lap(lapTicks));
             remainingTicks = remainingTicks.Where(t => t.Timestamp >= lap).ToList();
         }
     }
