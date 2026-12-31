@@ -63,27 +63,67 @@ public class ActivityTest
         }
     }
 
-    private static Activity CreateActivity(int[] tickSeconds, int[] lapSeconds, SportsType sport = SportsType.Running)
+    [Fact]
+    public void Constructor_NoPauses_ActiveValuesEqualTotalValues()
+    {
+        // Act
+        var activity = CreateActivity(tickSeconds: [0, 1, 2], lapSeconds: []);
+
+        // Assert
+        activity.Pauses.Should().BeEmpty();
+        activity.TimeCharacterstics.ActiveDuration.Should().Be(activity.TimeCharacterstics.Duration);
+        activity.PaceCharacteristics!.ActiveAverage.Should().Be(activity.PaceCharacteristics.Average);
+    }
+
+    [Fact]
+    public void Constructor_Pause_IsOnlyExcludedFromActiveValuesAndWork()
+    {
+        // Act
+        var activity = CreateActivity(tickSeconds: [0, 10, 30, 40], lapSeconds: [], pauses: CreatePause(10, 30));
+
+        // Assert
+        activity.Ticks.Should().HaveCount(4);
+        activity.TimeCharacterstics.Duration.TotalSeconds.Should().Be(40);
+        activity.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().Be(20);
+        activity.PaceCharacteristics!.Average.MetersPerSecond.Should().Be(3);
+        activity.PaceCharacteristics.ActiveAverage.MetersPerSecond.Should().Be(6);
+        activity.HeartRateCharacteristics!.TotalBeats.Should().Be(80);
+        activity.PowerCharacteristics!.TotalPower.Joules.Should().BeApproximately(200 * 20, 0.001);
+    }
+
+    [Fact]
+    public void Constructor_PauseAcrossLapBoundary_IsSplitBetweenLaps()
+    {
+        // Act
+        var activity = CreateActivity(tickSeconds: [0, 10, 20, 30, 40], lapSeconds: [20, 40], pauses: CreatePause(15, 30));
+
+        // Assert
+        activity.Laps.Select(l => l.TimeCharacterstics.ActiveDuration.TotalSeconds).Should().Equal(15, 10);
+    }
+
+    private static Pause CreatePause(int start, int end) => new(Start.AddSeconds(start), Start.AddSeconds(end));
+
+    private static Activity CreateActivity(int[] tickSeconds, int[] lapSeconds, SportsType sport = SportsType.Running, params Pause[] pauses)
     {
         var type = new ActivityType(sport, SubSportsType.Generic);
         var ticks = tickSeconds.Select(CreateTick).ToList();
         var laps = lapSeconds.Select(s => Start.AddSeconds(s)).ToList();
 
-        return new Activity(type, [], ticks, laps);
+        return new Activity(type, [], ticks, laps, [.. pauses]);
     }
 
     private static Tick CreateTick(int second) => new(
         Start.AddSeconds(second),
         Latitude: null,
         Longitude: null,
-        Distance: null,
-        EnhancedSpeed: null,
+        Distance: second * 3,
+        EnhancedSpeed: 3,
         Altitude: null,
-        HeartRate: null,
+        HeartRate: 120,
         Cadence: 90,
         FractionalCadence: null,
         AccumulatedPower: null,
-        Power: null,
+        Power: 200,
         VerticalOscillation: null,
         VerticalRatio: null,
         StanceTimePercent: null,

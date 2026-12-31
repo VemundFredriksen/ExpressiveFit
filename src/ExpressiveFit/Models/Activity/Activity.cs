@@ -8,6 +8,7 @@ public class Activity
     public List<Device> Devices { get; init; }
     public List<Tick> Ticks { get; init; }
     public List<Lap> Laps { get; set; }
+    public List<Pause> Pauses { get; init; }
     public TimeCharacterstics TimeCharacterstics { get; init; }
     public CourseCharacteristics CourseCharacteristics { get; init; }
     public HeartRateCharacteristics? HeartRateCharacteristics { get; init; }
@@ -16,16 +17,17 @@ public class Activity
     public PaceCharacteristics? PaceCharacteristics { get; set; }
 
 
-    public Activity(ActivityType type, List<Device> devices, List<Tick> ticks, List<DateTimeOffset> laps)
+    public Activity(ActivityType type, List<Device> devices, List<Tick> ticks, List<DateTimeOffset> laps, List<Pause>? pauses = null)
     {
         Type = type;
         if (ticks.Count == 0)
             throw new ArgumentException("Tick list cannot be empty.", nameof(ticks));
 
         Devices = devices;
+        Pauses = pauses ?? [];
         Ticks = [.. ticks.OrderBy(t => t.Timestamp)];
 
-        TimeCharacterstics = new TimeCharacterstics(ticks);
+        TimeCharacterstics = new TimeCharacterstics(ticks, pauses);
         CourseCharacteristics = new CourseCharacteristics(ticks);
 
         if (ticks.Exists(t => t.HeartRate != null))
@@ -35,10 +37,10 @@ public class Activity
             CadenceCharacteristics = new CadenceCharacteristics(ticks, type.Type);
 
         if (ticks.Exists(t => t.Power != null))
-            PowerCharacteristics = new PowerCharacteristics(ticks);
+            PowerCharacteristics = new PowerCharacteristics(ticks, pauses);
 
         if(ticks.Exists(t => t.EnhancedSpeed != null))
-            PaceCharacteristics = new PaceCharacteristics(ticks);
+            PaceCharacteristics = new PaceCharacteristics(ticks, pauses);
 
         Laps = [];
         var remainingTicks = Ticks;
@@ -48,7 +50,7 @@ public class Activity
             if (lapTicks.Count == 0)
                 continue;
 
-            Laps.Add(new Lap(lapTicks, type.Type));
+            Laps.Add(new Lap(lapTicks, type.Type, pauses));
             remainingTicks = remainingTicks.Where(t => t.Timestamp >= lap).ToList();
         }
     }

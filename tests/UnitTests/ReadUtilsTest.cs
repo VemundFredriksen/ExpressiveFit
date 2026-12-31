@@ -168,6 +168,46 @@ public class ReadUtilsTest
         activity.Laps.Select(l => l.TimeCharacterstics.Duration.TotalSeconds).Should().Equal(4, 6);
     }
 
+    [Fact]
+    public void ReadFile_TimerStoppedAndStarted_IsReadAsPause()
+    {
+        // Act
+        var activity = WriteAndRead(
+            tickCount: 11,
+            CreateTimerEvent(0, EventType.Start),
+            CreateTimerEvent(3, EventType.StopAll),
+            CreateTimerEvent(7, EventType.Start),
+            CreateTimerEvent(10, EventType.StopAll));
+
+        // Assert
+        var pause = activity.Pauses.Should().ContainSingle().Subject;
+        pause.Start.Should().Be(activity.Ticks[3].Timestamp);
+        pause.End.Should().Be(activity.Ticks[7].Timestamp);
+        activity.Ticks.Should().HaveCount(11);
+    }
+
+    [Fact]
+    public void ReadFile_TimerStoppedWithoutNewStart_IsNotAPause()
+    {
+        // Act
+        var activity = WriteAndRead(
+            tickCount: 11,
+            CreateTimerEvent(0, EventType.Start),
+            CreateTimerEvent(8, EventType.StopAll));
+
+        // Assert
+        activity.Pauses.Should().BeEmpty();
+    }
+
+    private static EventMesg CreateTimerEvent(uint second, EventType type)
+    {
+        var timerEvent = new EventMesg();
+        timerEvent.SetTimestamp(new Dynastream.Fit.DateTime(FirstTick + second));
+        timerEvent.SetEvent(Event.Timer);
+        timerEvent.SetEventType(type);
+        return timerEvent;
+    }
+
     private static LapMesg CreateLap(uint timestamp, uint start, float elapsedSeconds)
     {
         var lap = new LapMesg();

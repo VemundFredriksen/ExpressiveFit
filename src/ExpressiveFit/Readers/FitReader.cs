@@ -36,6 +36,7 @@ public class FitReader : IFitReader
     private List<Tick> _ticks = [];
     private HashSet<FitDeviceInfo> _fitDeviceInfos = [];
     private List<DateTimeOffset> _laps = [];
+    private List<TimerEvent> _timerEvents = [];
     private Models.Activities.ActivityType? activityType;
 
     public FitReader()
@@ -62,7 +63,7 @@ public class FitReader : IFitReader
 
         var type = activityType ?? new(SportsType.Generic, SubSportsType.Generic);
 
-        return new Activity(type, devices, _ticks, _laps);
+        return new Activity(type, devices, _ticks, _laps, ReadPauses(_timerEvents));
     }
 
     private void ClearDecoder()
@@ -72,6 +73,7 @@ public class FitReader : IFitReader
         _ticks = [];
         _fitDeviceInfos = [];
         _laps = [];
+        _timerEvents = [];
         activityType = null;
     }
 
@@ -97,6 +99,12 @@ public class FitReader : IFitReader
         {
             _laps.Add(ReadLapEnd(e.mesg));
         }
+        else if(e.mesg.Name == "Event")
+        {
+            var timerEvent = ReadTimerEvent(e.mesg);
+            if (timerEvent is not null)
+                _timerEvents.Add(timerEvent);
+        }
         else if(e.mesg.Name == "Sport")
         {
             activityType = ReadActivityType(e.mesg);
@@ -106,6 +114,48 @@ public class FitReader : IFitReader
             // Not all files have a Sport message, but the session also holds the sport
             activityType ??= ReadActivityType(e.mesg);
         }
+    }
+
+    private static TimerEvent? ReadTimerEvent(Mesg message)
+    {
+        var timestamp = message.Fields.SingleOrDefault(f => f.Name == "Timestamp")?.GetValue() as uint?;
+        var eventKind = message.Fields.SingleOrDefault(f => f.Name == "Event")?.GetValue() as byte?;
+        var eventType = message.Fields.SingleOrDefault(f => f.Name == "EventType")?.GetValue() as byte?;
+
+        if (timestamp is null || eventKind != (byte)Event.Timer)
+            return null;
+
+        return (EventType?)eventType switch
+        {
+            EventType.Start => new TimerEvent(ToDateTimeOffset(timestamp.Value), IsStart: true),
+            EventType.Stop or EventType.StopAll or EventType.StopDisable or EventType.StopDisableAll
+                => new TimerEvent(ToDateTimeOffset(timestamp.Value), IsStart: false),
+            _ => null
+        };
+    }
+
+    private static List<Pause> ReadPauses(List<TimerEvent> timerEvents)
+    {
+        var pauses = new List<Pause>();
+        DateTimeOffset? stoppedAt = null;
+
+        // A stop that is never followed by a start is the end of the activity, not a pause
+        foreach (var timerEvent in timerEvents.OrderBy(t => t.Timestamp))
+        {
+            if (!timerEvent.IsStart)
+            {
+                stoppedAt ??= timerEvent.Timestamp;
+            }
+            else if (stoppedAt is not null)
+            {
+                if (timerEvent.Timestamp > stoppedAt)
+                    pauses.Add(new Pause(stoppedAt.Value, timerEvent.Timestamp));
+
+                stoppedAt = null;
+            }
+        }
+
+        return pauses;
     }
 
     private static DateTimeOffset ReadLapEnd(Mesg message)
@@ -272,3 +322,5 @@ public class FitReader : IFitReader
 }
 
 internal record FitDeviceInfo(int Manufacturer, int? Model);
+
+internal record TimerEvent(DateTimeOffset Timestamp, bool IsStart);

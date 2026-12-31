@@ -109,6 +109,30 @@ public class Fenix7XCyclingOutdoorsScenario
     }
 
     [Fact]
+    public void ReadFile_Fenix7XOutdoorsCycling_ValidatePauses()
+    {
+        // Timer time per lap as reported by the watch
+        double[] expectedSeconds = [731, 607, 590, 592, 599, 646, 648, 515, 766, 529, 523, 718, 266];
+
+        // Act
+        var activity = ReadUtils.ReadFile(FilePath);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            activity.Pauses.Select(p => p.Duration.TotalSeconds).Should().Equal(355, 370);
+
+            // The watch reports a timer time of 7729 seconds and an average of 28.92 km/h
+            activity.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().BeApproximately(7729, 1);
+            activity.PaceCharacteristics!.ActiveAverage.KilometersPerHour.Should().BeApproximately(28.92, 0.02);
+
+            activity.Laps.Should().HaveCount(expectedSeconds.Length);
+            foreach (var (lap, expected) in activity.Laps.Zip(expectedSeconds))
+                lap.TimeCharacterstics.ActiveDuration.TotalSeconds.Should().BeApproximately(expected, 2);
+        }
+    }
+
+    [Fact]
     public void ReadFile_Fenix7XOutdoorsCycling_ValidateLaps()
     {
         // Elapsed time per lap as reported by the watch, including pauses in lap 7 and 9
