@@ -6,6 +6,23 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <PackageId>ExpressiveFit</PackageId>
+    <Authors>Vemund Fredriksen</Authors>
+    <Description>A C# library with expressive models to interact with the content of .FIT-files.</Description>
+    <PackageTags>fit;activity;workout;running;cycling</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/VemundFredriksen/ExpressiveFit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/VemundFredriksen/ExpressiveFit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Dynastream.Fit.Portable.dll" Version="1.0.1" />
   </ItemGroup>

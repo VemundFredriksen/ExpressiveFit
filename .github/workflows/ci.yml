@@ -18,7 +18,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Restore dependencies
         run: dotnet restore ./src/ExpressiveFit.sln
@@ -28,3 +30,6 @@ jobs:
 
       - name: Run tests
         run: dotnet test ./src/ExpressiveFit.sln --no-build --configuration Release --verbosity normal
+
+      - name: Verify package
+        run: dotnet pack ./src/ExpressiveFit/ExpressiveFit.csproj --no-build --configuration Release --output ./nupkg
